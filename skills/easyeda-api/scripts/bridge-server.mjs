@@ -2,7 +2,7 @@
  * EasyEDA WebSocket Bridge Server
  *
  * 这是一个 Node.js WebSocket 服务端，用于桥接 AI 编程工具和 EasyEDA Pro 客户端。
- * 支持所有兼容 Agent Skills 标准的工具（Claude Code、OpenCode、QwenCode 等）。
+ * 支持所有兼容 Agent Skills 标准的工具（Claude Code、OpenCode、QwenCode、CodeArts 等）。
  *
  * 架构：
  *   ┌──────────────┐   HTTP/WS     ┌────────────────┐   WebSocket    ┌──────────┐

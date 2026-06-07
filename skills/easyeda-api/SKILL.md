@@ -16,10 +16,7 @@ compatibility: Requires Node.js 18+, EasyEDA Pro desktop client with extension s
 metadata:
   author: JLCEDA
   version: "1.0.3"
-  openclaw:
-    requires:
-      bins:
-        - node
+
 ---
 
 # EasyEDA Pro API Skill
@@ -65,7 +62,7 @@ Then proceed with the setup steps below.
 ### 2. Install dependencies (if needed)
 
 ```bash
-cd ${CLAUDE_SKILL_DIR} && npm install
+cd skills/easyeda-api && npm install
 ```
 
 ### 3. Start bridge server
@@ -85,7 +82,7 @@ done
 
 # Start bridge if not running
 if [ -z "$BRIDGE_PORT" ]; then
-  node ${CLAUDE_SKILL_DIR}/scripts/bridge-server.mjs &
+  node skills/easyeda-api/scripts/bridge-server.mjs &
   sleep 2
   # Find the port bridge is running on
   for port in $(seq 49620 49629); do

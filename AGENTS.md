@@ -168,3 +168,110 @@ The extension runs inside EasyEDA's browser-like environment. Key globals:
 4. Check `./build/dist/` for the generated `.eext` file
 
 **Keep changes minimal and focused.** This is a small, single-purpose extension.
+
+---
+
+## EasyEDA API Bridge — AI Agent 使用指南
+
+本项目包含 `skills/easyeda-api/` 目录，提供 EasyEDA Pro API 的完整参考文档和 WebSocket Bridge Server，使 AI Agent 能在运行中的嘉立创EDA 专业版内执行代码。
+
+### 架构
+
+```
+┌──────────┐   HTTP/WS     ┌────────────────┐   WebSocket    ┌──────────┐
+│ AI Agent  │ ◄───────────► │  Bridge Server  │ ◄───────────► │  EasyEDA  │
+│(CodeArts) │  Port Range   │  (Node.js)      │  Port Range   │  (Client) │
+└──────────┘  49620-49629   └────────────────┘  49620-49629   └──────────┘
+```
+
+### 启动 Bridge Server
+
+```bash
+# 1. 安装依赖（首次）
+cd skills/easyeda-api && npm install
+
+# 2. 检查是否已有 Bridge 在运行
+# PowerShell:
+$BRIDGE_PORT = $null; for ($port = 49620; $port -le 49629; $port++) { try { $r = Invoke-RestMethod -Uri "http://localhost:$port/health" -TimeoutSec 1 -ErrorAction SilentlyContinue; if ($r.service -eq 'easyeda-bridge') { $BRIDGE_PORT = $port; break } } catch {} }
+if ($BRIDGE_PORT) { Write-Output "Bridge already running on port $BRIDGE_PORT" }
+
+# 3. 如果没有运行，启动 Bridge Server（后台）
+# PowerShell:
+Start-Process -NoNewWindow -FilePath "node" -ArgumentList "skills/easyeda-api/scripts/bridge-server.mjs"
+Start-Sleep -Seconds 2
+
+# 4. 确认启动成功
+# PowerShell:
+for ($port = 49620; $port -le 49629; $port++) { try { $r = Invoke-RestMethod -Uri "http://localhost:$port/health" -TimeoutSec 1 -ErrorAction SilentlyContinue; if ($r.service -eq 'easyeda-bridge') { Write-Output "Bridge running on port $port, EDA connected: $($r.edaConnected)"; break } } catch {} }
+```
+
+### EDA 连接前提
+
+嘉立创EDA 专业版必须已安装 **Run API Gateway** 扩展（`run-api-gateway.eext`），并在扩展管理器中勾选 **允许外部交互** 和 **显示在顶部菜单**。扩展加载后会自动扫描端口并连接 Bridge。
+
+下载地址：https://ext.lceda.cn/item/oshwhub/run-api-gateway
+
+### 执行代码
+
+```bash
+# PowerShell: 在 EDA 中执行代码
+Invoke-RestMethod -Uri "http://localhost:49620/execute" -Method POST -ContentType "application/json" -Body '{"code": "return await eda.dmt_Project.getCurrentProjectInfo();"}'
+```
+
+### 常用 HTTP API
+
+| 端点 | 方法 | 说明 |
+|------|------|------|
+| `/health` | GET | 健康检查，返回 `{ service, edaConnected, activeWindowId, ... }` |
+| `/eda-windows` | GET | 列出所有已连接的 EDA 窗口 |
+| `/eda-windows/select` | POST | 选择活跃窗口 `{ "windowId": "..." }` |
+| `/execute` | POST | 执行代码 `{ "code": "...", "windowId?": "..." }` |
+
+### 代码执行上下文
+
+所有代码在 EasyEDA Pro 的浏览器运行时中执行：
+
+```javascript
+async function(eda) {
+  // eda 是全局 EDA API 对象
+  // 必须使用 return 返回结果
+  // console.log 输出不会被捕获
+  // 没有 Node.js API（fs, path 等）
+}
+```
+
+### 坐标单位（关键）
+
+| 域 | 单位 | 换算 |
+|----|------|------|
+| **PCB** | 1mil | 1mm ≈ 39.37 units |
+| **原理图** | 0.01inch (10mil) | 1mm ≈ 3.937 units |
+
+### API 参考文档
+
+完整 API 参考在 `skills/easyeda-api/references/` 目录：
+- `references/_index.md` — 所有类/枚举/接口总索引
+- `references/_quick-reference.md` — 所有方法签名快速参考
+- `references/classes/` — 120 个类文档
+- `references/enums/` — 62 个枚举文档
+- `references/interfaces/` — 70 个接口文档
+- `references/types/` — 19 个类型别名文档
+
+### 常见操作示例
+
+```javascript
+// 获取当前工程信息
+return await eda.dmt_Project.getCurrentProjectInfo();
+
+// 获取所有板子
+return await eda.dmt_Board.getAllBoardsInfo();
+
+// 获取当前文档信息
+return await eda.dmt_SelectControl.getCurrentDocumentInfo();
+
+// 显示提示
+eda.sys_Message.showToastMessage("操作完成！");
+
+// 搜索器件
+return await eda.lib_Device.search("STM32");
+```

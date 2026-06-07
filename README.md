@@ -547,3 +547,14 @@ npm run build
 ## 开源许可
 
 本扩展使用 [Apache License 2.0](https://choosealicense.com/licenses/apache-2.0/) 开源许可协议。
+
+
+
+
+
+
+如果你想直接从源码打包（而不是用 ext.lceda.cn 的发布版），可以执行：
+
+npm install
+npm run build
+然后在 build/dist/ 找到 run-api-gateway_v1.0.5.eext，在 EDA 扩展管理器里"从本地文件安装"即可。
